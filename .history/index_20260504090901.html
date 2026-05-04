@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phiếu Tổng Hợp Chi Phí Cầu Lông</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="hero__badge">Phiếu tổng hợp cầu lông hàng tháng</div>
+      <div class="hero__content">
+        <div>
+          <p class="hero__eyebrow">Bảng tính chi phí cầu lông</p>
+          <h1>Phiếu tổng hợp chi phí trong tháng</h1>
+          <p class="hero__text">
+            Nhập chi phí từng hạng mục, danh sách thành viên cố định nam nữ và hệ số chia tiền.
+            Hệ thống sẽ tự động tính tổng chi phí và mức thu trên đầu người.
+          </p>
+        </div>
+        <div class="hero__court">
+          <img
+            src="https://source.unsplash.com/1200x900/?badminton,court"
+            alt="Ảnh sân cầu lông thực tế"
+            class="hero__image"
+            loading="eager"
+            referrerpolicy="no-referrer"
+            onerror="this.onerror=null;this.src='assets/badminton-court.svg';this.alt='Minh họa sân cầu lông';"
+          >
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel panel--form">
+        <div class="panel__header">
+          <p class="panel__eyebrow">Dữ liệu đầu vào</p>
+          <h2>Thông số tính phí</h2>
+        </div>
+
+        <form id="cost-form" class="form-grid">
+          <label>
+            <span>Tên tháng</span>
+            <input type="text" id="monthLabel" value="Tháng 3" />
+          </label>
+
+          <label>
+            <span>Số buổi đánh trong tháng</span>
+            <input type="number" id="sessionCount" min="1" value="4" />
+          </label>
+
+          <label>
+            <span>Tiền sân 1 buổi</span>
+            <input type="number" id="courtFee" min="0" step="1000" value="300000" />
+          </label>
+
+          <label>
+            <span>Tiền trà đá 1 buổi</span>
+            <input type="number" id="drinkFee" min="0" step="1000" value="30000" />
+          </label>
+
+          <label>
+            <span>Số lượng ống cầu</span>
+            <input type="number" id="shuttlecockCount" min="0" value="2" />
+          </label>
+
+          <label>
+            <span>Tiền 1 ống cầu</span>
+            <input type="number" id="shuttlecockFee" min="0" step="1000" value="300000" />
+          </label>
+
+          <label>
+            <span>Hệ số thu nam</span>
+            <input type="number" id="maleWeight" min="0.1" step="0.01" value="1.16" />
+          </label>
+
+          <label>
+            <span>Hệ số thu nữ</span>
+            <input type="number" id="femaleWeight" min="0.1" step="0.01" value="1" />
+          </label>
+
+          <label>
+            <span>Hệ số vãng lai nam</span>
+            <input type="number" id="maleGuestFactor" min="0.1" step="0.01" value="0.26" />
+          </label>
+
+          <label>
+            <span>Hệ số vãng lai nữ</span>
+            <input type="number" id="femaleGuestFactor" min="0.1" step="0.01" value="0.26" />
+          </label>
+
+          <label class="field field--full">
+            <span>Danh sách nam cố định</span>
+            <textarea id="maleNames" rows="5" placeholder="Mỗi người một dòng">Anh Tuấn
+Anh Khoa
+Anh Nam
+Anh Phúc</textarea>
+          </label>
+
+          <label class="field field--full">
+            <span>Danh sách nữ cố định</span>
+            <textarea id="femaleNames" rows="4" placeholder="Mỗi người một dòng">Chị Linh
+Chị Vy
+Chị Thảo</textarea>
+          </label>
+        </form>
+      </section>
+
+      <section class="panel panel--receipt">
+        <div class="panel__header">
+          <p class="panel__eyebrow">Phiếu tổng hợp</p>
+          <h2 id="receipt-title">Bảng chi phí Tháng 3</h2>
+        </div>
+
+        <article class="receipt" id="receipt">
+          <div class="receipt__topline">
+            <div>
+              <p class="receipt__label">Tổng chi phí</p>
+              <h3 id="grandTotal">0 đ</h3>
+            </div>
+            <div class="receipt__slots">
+              <span>Slot cố định</span>
+              <strong id="fixedSlotCount">0</strong>
+            </div>
+          </div>
+
+          <div class="summary-grid">
+            <div class="summary-card summary-card--accent">
+              <span>Nam cố định / tháng</span>
+              <strong id="maleMonthlyFee">0 đ</strong>
+            </div>
+            <div class="summary-card summary-card--soft">
+              <span>Nữ cố định / tháng</span>
+              <strong id="femaleMonthlyFee">0 đ</strong>
+            </div>
+            <div class="summary-card summary-card--dark">
+              <span>Nam vãng lai / buổi</span>
+              <strong id="maleGuestFee">0 đ</strong>
+            </div>
+            <div class="summary-card summary-card--light">
+              <span>Nữ vãng lai / buổi</span>
+              <strong id="femaleGuestFee">0 đ</strong>
+            </div>
+          </div>
+
+          <div class="receipt__section">
+            <div class="section-title">
+              <span>Chi tiết chi phí</span>
+              <small id="monthDescription"></small>
+            </div>
+            <div class="breakdown-list">
+              <div class="breakdown-item">
+                <div>
+                  <strong>Tiền sân</strong>
+                  <p id="courtMeta"></p>
+                </div>
+                <span id="courtTotal">0 đ</span>
+              </div>
+              <div class="breakdown-item">
+                <div>
+                  <strong>Tiền trà đá</strong>
+                  <p id="drinkMeta"></p>
+                </div>
+                <span id="drinkTotal">0 đ</span>
+              </div>
+              <div class="breakdown-item">
+                <div>
+                  <strong>Tiền cầu</strong>
+                  <p id="shuttlecockMeta"></p>
+                </div>
+                <span id="shuttlecockTotal">0 đ</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="receipt__section receipt__section--split">
+            <div>
+              <div class="section-title">
+                <span>Danh sách cố định</span>
+              </div>
+              <div class="participant-stats">
+                <div>
+                  <span>Nam</span>
+                  <strong id="maleCountValue">0 người</strong>
+                </div>
+                <div>
+                  <span>Nữ</span>
+                  <strong id="femaleCountValue">0 người</strong>
+                </div>
+              </div>
+              <div class="member-lists">
+                <div>
+                  <h3>Nam cố định</h3>
+                  <ul id="maleMemberList" class="member-list"></ul>
+                </div>
+                <div>
+                  <h3>Nữ cố định</h3>
+                  <ul id="femaleMemberList" class="member-list"></ul>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="section-title">
+                <span>Công thức chia tiền</span>
+              </div>
+              <p class="formula" id="formulaText"></p>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
