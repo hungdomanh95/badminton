@@ -1,190 +1,388 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Phiếu Tổng Hợp Chi Phí Cầu Lông</title>
-  <link rel="stylesheet" href="styles.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tiền cầu lông</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --green:#0F5C45;--green-d:#0A4130;--paper:#F6F7F2;--card:#fff;--ink:#14241C;--muted:#64756B;
+  --line:#DDE3DA;--soft:#EEF2EA;--shuttle:#F4D84A;--shuttle-soft:#FBF1BF;--r:14px;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font:15px/1.45 "Be Vietnam Pro",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+input,select,button,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--shuttle);outline-offset:2px}
+
+/* dải đầu trang: đường kẻ sân cầu lông */
+.band{position:relative;background:var(--green);color:#fff;padding:14px 24px 16px;overflow:hidden}
+.band svg{position:absolute;inset:0;width:100%;height:100%;opacity:.22}
+.band .in{position:relative;display:grid;grid-template-columns:auto 1fr;gap:20px 48px;align-items:end}
+.band h1{margin:0;font-size:clamp(2rem,4vw,3rem);font-weight:800;letter-spacing:-.02em;line-height:1}
+.shared{display:grid;grid-template-columns:repeat(2,minmax(120px,1fr)) minmax(180px,1.4fr);gap:12px}
+.band label,.band .lab{color:rgba(255,255,255,.85)}
+.band input[type=text]{border-color:transparent}
+.qrbox{display:flex;gap:8px;align-items:stretch}
+.qrbox label.pick{flex-direction:row;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:10px;background:rgba(255,255,255,.14);border:1.5px dashed rgba(255,255,255,.5);cursor:pointer;font-size:13px;font-weight:600;white-space:nowrap}
+.qrbox .pick:hover{background:rgba(255,255,255,.22)}
+.qrbox .pick img{width:30px;height:30px;border-radius:4px;object-fit:cover}
+.qrbox input{min-width:0}
+
+/* chung */
+label,.lab{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:500;color:var(--muted)}
+input[type=text],input[type=number],select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{resize:vertical;min-height:96px;line-height:1.5}
+.money{text-align:right}
+.btn{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;background:var(--green);color:#fff}
+.btn:hover{background:var(--green-d)}
+.btn.ghost{background:var(--soft);color:var(--ink)}.btn.ghost:hover{background:var(--line)}
+.btn.save{width:100%;margin-top:12px;padding:12px}
+
+.cols{padding:14px 24px 32px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:stretch;flex:1}
+.col{display:flex;flex-direction:column}
+.col>.pair{flex:1}
+.out{display:flex;flex-direction:column}
+.out .receipt{flex:1}
+.col>h2{margin:0 0 2px;font-size:1.25rem;font-weight:800}
+.col>p{margin:0 0 10px;color:var(--muted);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.form{align-content:start;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:stretch}
+@media(min-width:1500px){.pair{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
+.out .save{margin-top:12px}
+.full{grid-column:1/-1}
+.sub{grid-column:1/-1;margin:6px 0 -4px;font-size:13px;font-weight:700;color:var(--green)}
+
+/* chip người chơi */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px;cursor:pointer}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff}
+.chip .x{margin-left:6px;opacity:.55}
+.row{display:flex;gap:8px}
+.week{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#FBFCF9}
+.week header{grid-column:1/-1;display:flex;justify-content:space-between;font-weight:700}
+.week header button{border:0;background:none;color:var(--muted);cursor:pointer}
+.week .chips{grid-column:1/-1}
+.pill{display:inline-flex;align-items:center;border:1px solid var(--line);background:#fff;border-radius:99px}
+.pill .chip{border:0;background:none;padding:5px 4px 5px 12px;border-radius:99px 0 0 99px}
+.pill .del{border:0;background:none;cursor:pointer;color:var(--muted);padding:5px 10px 5px 4px;border-radius:0 99px 99px 0;font-size:12px}
+.pill .del:hover{color:#B3261E}
+.pill.on{background:var(--green);border-color:var(--green)}
+.pill.on .chip,.pill.on .del{color:#fff}.pill.on .del{opacity:.7}.pill.on .del:hover{opacity:1;color:#fff}
+.week .add{grid-column:1/-1}.week .add input{flex:1;min-width:0}
+
+/* phiếu */
+.receipt{background:#fff;border:1px solid var(--line);border-top:6px solid var(--green);border-radius:var(--r);padding:16px 18px}
+.receipt h3{margin:0;font-size:1.1rem;font-weight:800}
+.receipt h4{margin:12px 0 6px;font-size:13px;font-weight:700;color:var(--green)}
+.receipt .meta{color:var(--muted);font-size:13px}
+.total{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:10px;padding-bottom:14px;border-bottom:1px dashed var(--line)}
+.total b{font-size:2rem;line-height:1;font-weight:800;color:var(--green)}
+.total span{color:var(--muted);font-size:13px;text-align:right}
+.fees{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.fee{padding:12px 14px;border-radius:12px;background:var(--shuttle-soft)}
+.fee small{display:block;color:var(--muted);font-size:12px}
+.fee b{font-size:1.5rem;font-weight:800;line-height:1.2}
+.fee.alt{background:var(--soft)}
+.guest{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px;font-size:13px;color:var(--muted)}.guest b{color:var(--ink)}
+.line{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid var(--line)}
+.line:last-child{border:0}.line small{display:block;color:var(--muted)}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.names ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px}
+.names li{padding:3px 10px;background:var(--soft);border-radius:8px}
+.names .none{color:var(--muted);background:none;padding:0}
+.names h5{margin:0 0 6px;font-size:13px}
+.foot{display:flex;gap:14px;align-items:center;margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+.foot img{width:104px;border-radius:8px;border:1px solid var(--line)}
+.foot small{color:var(--muted)}.foot b{display:block}
+table{width:100%;border-collapse:collapse}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;font-weight:600;color:var(--muted);background:var(--soft)}
+th:first-child,td:first-child{text-align:left}td:first-child{font-weight:600}
+.pay{font-weight:800;background:var(--shuttle-soft)}th.pay{background:var(--shuttle);color:var(--ink)}
+tr.adv td:not(.pay){background:#FFF8E6}
+tbody tr:last-child td{border-bottom:0}
+.dim{color:var(--muted)}.scroll{overflow-x:auto}
+.empty{color:var(--muted);padding:6px 0}
+
+@media(max-width:1020px){.cols{grid-template-columns:minmax(0,1fr)}.band .in{grid-template-columns:1fr}}
+@media(max-width:560px){.shared,.form,.fees,.names{grid-template-columns:1fr}.cols{padding:16px 14px 40px}.band{padding:22px 14px 24px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
 <body>
-  <div class="page-shell">
-    <main class="layout">
-      <section class="panel panel--form">
-        <div class="panel__header">
-          <p class="panel__eyebrow">Dữ liệu đầu vào</p>
-          <h2>Thông số tính phí</h2>
+<header class="band">
+  <svg preserveAspectRatio="xMidYMid slice" viewBox="0 0 1200 200" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true">
+    <rect x="40" y="20" width="1120" height="160"/><rect x="40" y="46" width="1120" height="108"/>
+    <path d="M600 20V180M280 20V180M920 20V180M280 100H40M920 100H1160"/>
+  </svg>
+  <div class="in">
+    <h1>Tiền cầu lông</h1>
+    <div class="shared">
+      <label>Tiền sân / buổi<input type="text" class="money" inputmode="numeric" data-k="court"></label>
+      <label>Tiền nước / buổi<input type="text" class="money" inputmode="numeric" data-k="drink"></label>
+      <div class="lab">Mã QR chuyển khoản
+        <div class="qrbox">
+          <label class="pick" for="qrFile"><img id="qrThumb" alt="" hidden><span id="qrLbl">Chọn ảnh QR</span></label>
+          <input type="file" id="qrFile" accept="image/*" hidden>
+          <input type="text" data-k="qrName" placeholder="Tên chủ tài khoản" aria-label="Tên chủ tài khoản">
         </div>
-
-        <form id="cost-form" class="form-grid">
-          <label>
-            <span>Tên tháng</span>
-            <input type="text" id="monthLabel" value="Tháng 3" />
-          </label>
-
-          <label>
-            <span>Số buổi đánh trong tháng</span>
-            <input type="number" id="sessionCount" min="1" value="4" />
-          </label>
-
-          <label>
-            <span>Tiền sân 1 buổi</span>
-            <input type="text" id="courtFee" class="money-input" inputmode="numeric" value="300.000" />
-          </label>
-
-          <label>
-            <span>Tiền trà đá 1 buổi</span>
-            <input type="text" id="drinkFee" class="money-input" inputmode="numeric" value="30.000" />
-          </label>
-
-          <label>
-            <span>Số lượng ống cầu</span>
-            <input type="number" id="shuttlecockCount" min="0" value="2" />
-          </label>
-
-          <label>
-            <span>Tiền 1 ống cầu</span>
-            <input type="text" id="shuttlecockFee" class="money-input" inputmode="numeric" value="325.000" />
-          </label>
-
-          <label>
-            <span>Hệ số thu nam</span>
-            <input type="number" id="maleWeight" min="0.1" step="0.01" value="1.1" />
-          </label>
-
-          <label>
-            <span>Hệ số thu nữ</span>
-            <input type="number" id="femaleWeight" min="0.1" step="0.01" value="1" disabled style="opacity:0.45;cursor:not-allowed" />
-          </label>
-
-          <label>
-            <span>Nam vãng lai cố định / buổi</span>
-            <input type="text" id="maleGuestFeeInput" class="money-input" inputmode="numeric" value="75.000" />
-          </label>
-
-          <label>
-            <span>Nữ vãng lai cố định / buổi</span>
-            <input type="text" id="femaleGuestFeeInput" class="money-input" inputmode="numeric" value="65.000" />
-          </label>
-
-          <label class="field field--full">
-            <span>Danh sách nam cố định</span>
-            <textarea id="maleNames" rows="5" placeholder="Mỗi người một dòng"></textarea>
-          </label>
-
-          <label class="field field--full">
-            <span>Danh sách nữ cố định</span>
-            <textarea id="femaleNames" rows="4" placeholder="Mỗi người một dòng"></textarea>
-          </label>
-
-          <label class="field field--full">
-            <span>Mã QR chuyển khoản</span>
-            <div class="qr-upload-area" id="qrUploadArea">
-              <img id="qrPreview" class="qr-preview" src="" alt="" style="display:none" />
-              <div class="qr-placeholder" id="qrPlaceholder">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h2v2h-2zM18 14h3M18 18v3M14 18h2v3"/></svg>
-                <span>Nhấn để chọn ảnh QR</span>
-              </div>
-              <input type="file" id="qrFileInput" accept="image/*" style="display:none" />
-            </div>
-          </label>
-        </form>
-      </section>
-
-      <section class="panel panel--receipt">
-        <div class="panel__header">
-          <p class="panel__eyebrow">Phiếu tổng hợp</p>
-          <h2 id="receipt-title">Bảng chi phí Tháng 3</h2>
-        </div>
-
-        <div class="receipt-toolbar">
-          <button id="exportReceiptBtn" type="button" class="btn-export">Xuất phiếu thành ảnh PNG</button>
-          <small id="exportStatus" class="export-status">Sẵn sàng xuất ảnh</small>
-        </div>
-
-        <article class="receipt receipt--compact" id="receipt">
-          <div class="receipt__topline">
-            <div>
-              <p class="receipt__label">Tổng chi phí</p>
-              <h3 id="grandTotal">0 đ</h3>
-            </div>
-            <div class="receipt__slots">
-              <span>Slot cố định</span>
-              <strong id="fixedSlotCount">0</strong>
-            </div>
-          </div>
-
-          <div class="summary-grid">
-            <div class="summary-card summary-card--accent">
-              <span>Nam cố định / tháng</span>
-              <strong id="maleMonthlyFee">0 đ</strong>
-            </div>
-            <div class="summary-card summary-card--soft">
-              <span>Nữ cố định / tháng</span>
-              <strong id="femaleMonthlyFee">0 đ</strong>
-            </div>
-            <div class="summary-card summary-card--dark">
-              <span>Nam vãng lai / buổi</span>
-              <strong id="maleGuestFee">0 đ</strong>
-            </div>
-            <div class="summary-card summary-card--light">
-              <span>Nữ vãng lai / buổi</span>
-              <strong id="femaleGuestFee">0 đ</strong>
-            </div>
-          </div>
-
-          <div class="receipt__section">
-            <div class="section-title">
-              <span>Chi tiết chi phí</span>
-              <small id="monthDescription"></small>
-            </div>
-            <div class="breakdown-list">
-              <div class="breakdown-item">
-                <div>
-                  <strong>Tiền sân</strong>
-                  <p id="courtMeta"></p>
-                </div>
-                <span id="courtTotal">0 đ</span>
-              </div>
-              <div class="breakdown-item">
-                <div>
-                  <strong>Tiền trà đá</strong>
-                  <p id="drinkMeta"></p>
-                </div>
-                <span id="drinkTotal">0 đ</span>
-              </div>
-              <div class="breakdown-item">
-                <div>
-                  <strong>Tiền cầu</strong>
-                  <p id="shuttlecockMeta"></p>
-                </div>
-                <span id="shuttlecockTotal">0 đ</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="receipt__section">
-            <div class="members-with-qr">
-              <div class="member-lists">
-                <div>
-                  <h3>Nam cố định</h3>
-                  <ul id="maleMemberList" class="member-list"></ul>
-                </div>
-                <div>
-                  <h3>Nữ cố định</h3>
-                  <ul id="femaleMemberList" class="member-list"></ul>
-                </div>
-              </div>
-              <div class="receipt-qr-col" id="receiptQrSection" style="display:none">
-                <img id="receiptQrImage" class="qr-receipt-img" src="" alt="QR chuyển khoản" />
-                <small>Chuyển khoản</small>
-              </div>
-            </div>
-          </div>
-        </article>
-      </section>
-    </main>
+      </div>
+    </div>
   </div>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <script src="script.js"></script>
+</header>
+
+<main class="cols">
+  <!-- ===== THU THEO THÁNG ===== -->
+  <section class="col">
+    <h2>Thu theo tháng</h2>
+    <p>Thành viên cố định chia đều cả tháng, khách vãng lai trả theo buổi.</p>
+    <div class="pair"><div class="card form">
+      <label>Tên tháng<input type="text" data-k="m.label"></label>
+      <label>Số buổi trong tháng<input type="number" min="1" data-k="m.sessions"></label>
+      <label>Số ống cầu<input type="number" min="0" data-k="m.balls"></label>
+      <label>Tiền 1 ống cầu<input type="text" class="money" inputmode="numeric" data-k="m.ballFee"></label>
+      <label>Hệ số thu nam (nữ = 1)<input type="number" min="0.1" step="0.01" data-k="m.weight"></label>
+      <span></span>
+      <label>Nam vãng lai / buổi<input type="text" class="money" inputmode="numeric" data-k="m.maleGuest"></label>
+      <label>Nữ vãng lai / buổi<input type="text" class="money" inputmode="numeric" data-k="m.femaleGuest"></label>
+      <label>Nam cố định<textarea data-k="m.male" placeholder="Mỗi người một dòng"></textarea></label>
+      <label>Nữ cố định<textarea data-k="m.female" placeholder="Mỗi người một dòng"></textarea></label>
+    </div>
+    <div class="out"><article class="receipt" id="rM"></article>
+    <button class="btn save" data-export="rM" type="button">Tải ảnh phiếu tháng</button></div></div>
+  </section>
+
+  <!-- ===== THU THEO TUẦN ===== -->
+  <section class="col">
+    <h2>Thu theo tuần</h2>
+    <p>Mỗi tuần chọn ai đánh, chia đều tiền sân, nước và số cầu đã dùng.</p>
+    <div class="pair"><div class="card">
+      <div class="form" style="margin:0 0 14px">
+        <label class="full">Giá 1 ống cầu (12 trái)<input type="text" class="money" inputmode="numeric" data-k="w.box"></label>
+      </div>
+      <div id="weeks"></div>
+      <button class="btn ghost" id="addWeek" type="button" style="margin-top:12px">Thêm tuần</button>
+    </div>
+    <div class="out"><article class="receipt" id="rW"></article>
+    <button class="btn save" data-export="rW" type="button">Tải ảnh phiếu tuần</button></div></div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script>
+const KEY = "badminton-v2";
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => Math.round(n || 0).toLocaleString("vi-VN");
+const vnd = (n) => fmt(n) + " đ";
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const money = (v) => parseInt(String(v).replace(/\D/g, ""), 10) || 0;
+const num = (v) => { const n = parseFloat(v); return n >= 0 ? n : 0; };
+
+const defaults = () => ({
+  court: 300000, drink: 30000, qr: "", qrName: "",
+  m: { label: "Tháng 3", sessions: 4, balls: 2, ballFee: 325000, weight: 1.1, maleGuest: 75000, femaleGuest: 65000, male: "", female: "" },
+  w: { box: 285000, players: [], weeks: [{ balls: 0, who: [], payer: "" }] },
+});
+
+// Lấy lại dữ liệu của 2 bản cũ (tháng + tuần) nếu có, để không mất số liệu đã nhập.
+function migrate(s) {
+  try {
+    const f = JSON.parse(localStorage.getItem("badminton-cost-form-v1") || "null");
+    if (f) {
+      s.court = money(f.courtFee) || s.court; s.drink = money(f.drinkFee) || s.drink;
+      Object.assign(s.m, {
+        label: f.monthLabel ?? s.m.label, sessions: num(f.sessionCount) || s.m.sessions, balls: num(f.shuttlecockCount),
+        ballFee: money(f.shuttlecockFee) || s.m.ballFee, weight: num(f.maleWeight) || s.m.weight,
+        maleGuest: money(f.maleGuestFeeInput), femaleGuest: money(f.femaleGuestFeeInput),
+        male: f.maleNames ?? "", female: f.femaleNames ?? "",
+      });
+    }
+    s.qr = localStorage.getItem("badminton-cost-qr-v1") || s.qr;
+    const w = JSON.parse(localStorage.getItem("badminton-weekly-v1") || "null");
+    if (w) {
+      s.court = w.price.court; s.drink = w.price.drink; s.qr = w.qr || s.qr; s.qrName = w.qrName || "";
+      s.w = { box: w.price.box, players: w.players, weeks: w.weeks };
+    }
+  } catch { /* dữ liệu cũ hỏng thì dùng mặc định */ }
+  return s;
+}
+
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch { /* bỏ qua */ }
+S = S ? { ...defaults(), ...S } : migrate(defaults());
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* ảnh QR quá lớn thì bỏ qua lưu */ } };
+
+const get = (p) => p.split(".").reduce((o, k) => o[k], S);
+const set = (p, v) => { const a = p.split("."), k = a.pop(); a.reduce((o, x) => o[x], S)[k] = v; };
+
+/* ---------- THÁNG ---------- */
+const round5k = (v) => (v ? Math.round(v / 5000) * 5000 : 0);
+function monthlyFees(total, male, female, w) {
+  // Nam là chuẩn: làm tròn 5k; nữ nhận phần còn lại.
+  const slots = male * w + female;
+  if (!slots) return { male: 0, female: 0 };
+  const base = total / slots, mf = round5k(base * w);
+  if (male && female) return { male: mf, female: Math.floor((total - male * mf) / female / 5000) * 5000 };
+  return { male: mf, female: Math.round(base / 1000) * 1000 };
+}
+// "nguyễn văn an" -> "Nguyễn Văn An"
+const cap = (t) => t.trim().split(/\s+/).filter(Boolean).map((w) => w[0].toLocaleUpperCase("vi") + w.slice(1).toLocaleLowerCase("vi")).join(" ");
+const names = (t) => t.split(/\n|,/).map((x) => x.trim()).filter(Boolean);
+const nameList = (a, empty) => a.length ? a.map((n) => `<li>${esc(n)}</li>`).join("") : `<li class="none">${empty}</li>`;
+const qrFoot = () => S.qr ? `<div class="foot"><img src="${S.qr}" alt="QR chuyển khoản"><div><small>Chuyển khoản</small><b>${esc(S.qrName)}</b></div></div>` : "";
+
+function renderMonth() {
+  const m = S.m, label = m.label.trim() || "Tháng này";
+  const male = names(m.male), female = names(m.female);
+  const court = m.sessions * S.court, drink = m.sessions * S.drink, ball = m.balls * m.ballFee, total = court + drink + ball;
+  const f = monthlyFees(total, male.length, female.length, Math.max(m.weight, 0.1));
+  $("rM").innerHTML = `
+    <h3>Bảng chi phí ${esc(label)}</h3>
+    <div class="total"><div><span class="meta">Tổng chi phí</span><br><b>${vnd(total)}</b></div><span>${male.length + female.length} thành viên<br>cố định</span></div>
+    <div class="fees">
+      <div class="fee"><small>Nam cố định / tháng</small><b>${vnd(f.male)}</b></div>
+      <div class="fee alt"><small>Nữ cố định / tháng</small><b>${vnd(f.female)}</b></div>
+    </div>
+    <div class="guest"><span>Nam vãng lai <b>${vnd(m.maleGuest)}</b>/buổi</span><span>Nữ vãng lai <b>${vnd(m.femaleGuest)}</b>/buổi</span></div>
+    <h4>Chi tiết ${fmt(m.sessions)} buổi</h4>
+    <div class="line"><div>Tiền sân<small>${vnd(S.court)} × ${fmt(m.sessions)} buổi</small></div><b>${vnd(court)}</b></div>
+    <div class="line"><div>Tiền nước<small>${vnd(S.drink)} × ${fmt(m.sessions)} buổi</small></div><b>${vnd(drink)}</b></div>
+    <div class="line"><div>Tiền cầu<small>${fmt(m.balls)} ống × ${vnd(m.ballFee)}</small></div><b>${vnd(ball)}</b></div>
+    <h4>Thành viên cố định</h4>
+    <div class="names"><div><h5>Nam</h5><ul>${nameList(male, "Chưa có")}</ul></div><div><h5>Nữ</h5><ul>${nameList(female, "Chưa có")}</ul></div></div>
+    ${qrFoot()}`;
+}
+
+/* ---------- TUẦN ---------- */
+const BALLS_PER_TUBE = 12;
+const ballPrice = () => S.w.box / BALLS_PER_TUBE;
+const weekCost = (w) => S.court + S.drink + w.balls * ballPrice();
+const weekPer = (w) => (w.who.length ? Math.round(weekCost(w) / w.who.length) : 0);
+
+// Danh sách tên gợi ý = mọi người đã xuất hiện ở bất kỳ tuần nào.
+const allNames = () => S.w.players;
+const prune = () => { S.w.players = S.w.players.filter((n) => S.w.weeks.some((k) => k.who.includes(n))); };
+
+function renderWeekForm() {
+  const w = S.w;
+  $("weeks").innerHTML = w.weeks.map((k, i) => `
+    <div class="week">
+      <header>Tuần ${i + 1}<button type="button" data-rm="${i}">Xóa tuần</button></header>
+      <label>Số trái cầu đã dùng<input type="number" min="0" data-balls="${i}" value="${k.balls}"></label>
+      <label>Ai ứng tiền nước
+        <select data-payer="${i}"><option value="">Không ai</option>${k.who.map((p) => `<option ${p === k.payer ? "selected" : ""}>${esc(p)}</option>`).join("")}</select>
+      </label>
+      <form class="row add" data-add="${i}"><input type="text" placeholder="Thêm người, nhấn Enter" aria-label="Thêm người vào tuần ${i + 1}"><button class="btn ghost">Thêm</button></form>
+      <div class="chips">${allNames().map((p) => `<span class="pill ${k.who.includes(p) ? "on" : ""}"><button type="button" class="chip" data-tog="${i}" data-name="${esc(p)}">${esc(p)}</button><button type="button" class="del" data-del="${esc(p)}" title="Xóa ${esc(p)} khỏi mọi tuần" aria-label="Xóa ${esc(p)}">✕</button></span>`).join("")}</div>
+    </div>`).join("");
+}
+
+function renderWeek() {
+  const w = S.w;
+  const rows = w.players.map((name) => {
+    const per = w.weeks.map((k) => (k.who.includes(name) ? weekPer(k) : null));
+    const total = per.reduce((a, v) => a + (v || 0), 0);
+    const adv = w.weeks.reduce((a, k) => a + (k.payer === name ? S.drink : 0), 0);
+    return { name, per, total, adv, n: per.filter((v) => v !== null).length };
+  }).filter((r) => r.n).sort((a, b) => b.n - a.n);
+
+  $("rW").innerHTML = `
+    <h3>Tiền cầu lông theo tuần</h3>
+    <div class="meta" style="margin-top:6px">Mỗi buổi: sân ${vnd(S.court)} + nước ${vnd(S.drink)} + cầu ${vnd(ballPrice())}/trái</div>
+    <h4>Chi phí từng tuần</h4>
+    <div class="scroll"><table><thead><tr><th></th><th>Số trái</th><th>Tổng</th><th>Người</th><th class="pay">Mỗi người</th></tr></thead><tbody>${
+      w.weeks.map((k, i) => `<tr><td>Tuần ${i + 1}</td><td>${k.balls}</td><td>${fmt(weekCost(k))}</td><td>${k.who.length}</td><td class="pay">${k.who.length ? fmt(weekPer(k)) : "–"}</td></tr>`).join("")}</tbody></table></div>
+    <h4>Tổng kết</h4>
+    <div class="scroll"><table><thead><tr><th>Người</th>${w.weeks.map((_, i) => `<th>Tuần ${i + 1}</th>`).join("")}<th>Tổng</th><th>Đã ứng</th><th class="pay">Phải trả</th></tr></thead><tbody>${
+      rows.map((r) => `<tr class="${r.adv ? "adv" : ""}"><td>${esc(r.name)}</td>${r.per.map((v) => `<td class="${v === null ? "dim" : ""}">${v === null ? "–" : fmt(v)}</td>`).join("")}<td>${fmt(r.total)}</td><td class="${r.adv ? "" : "dim"}">${r.adv ? fmt(r.adv) + " (nước)" : "–"}</td><td class="pay">${fmt(r.total - r.adv)}</td></tr>`).join("")
+      || `<tr><td colspan="${w.weeks.length + 4}" class="empty">Chọn người chơi cho từng tuần để xem số tiền.</td></tr>`}</tbody></table></div>
+    ${qrFoot()}`;
+}
+
+/* ---------- chung ---------- */
+const renderAll = () => { renderMonth(); renderWeek(); save(); };
+
+function syncInputs() {
+  document.querySelectorAll("[data-k]").forEach((el) => {
+    const v = get(el.dataset.k);
+    el.value = el.classList.contains("money") ? (v ? fmt(v) : "") : v;
+  });
+  $("qrThumb").hidden = !S.qr; $("qrThumb").src = S.qr;
+  $("qrLbl").textContent = S.qr ? "Đổi ảnh QR" : "Chọn ảnh QR";
+}
+
+// Gõ số liệu: chỉ cập nhật phiếu, không dựng lại form để không mất con trỏ.
+document.addEventListener("input", (e) => {
+  const el = e.target, k = el.dataset.k;
+  if (k) {
+    set(k, el.classList.contains("money") ? money(el.value) : el.type === "number" ? num(el.value) : el.value);
+    renderAll();
+  } else if (el.dataset.balls !== undefined) { S.w.weeks[+el.dataset.balls].balls = num(el.value); renderAll(); }
+});
+document.addEventListener("focusout", (e) => { // định dạng 300.000 khi rời ô tiền
+  if (e.target.classList?.contains("money")) { const v = money(e.target.value); e.target.value = v ? fmt(v) : ""; }
+});
+
+$("weeks").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const i = +e.target.dataset.add, k = S.w.weeks[i], n = cap(e.target.querySelector("input").value);
+  if (n) {
+    if (!S.w.players.includes(n)) S.w.players.push(n);
+    if (!k.who.includes(n)) k.who.push(n);
+  }
+  renderWeekForm(); renderAll();
+  $("weeks").querySelector(`[data-add="${i}"] input`).focus();
+});
+$("weeks").addEventListener("click", (e) => {
+  const t = e.target;
+  if (t.dataset.del !== undefined) {
+    const n = t.dataset.del;
+    S.w.players = S.w.players.filter((x) => x !== n);
+    S.w.weeks.forEach((k) => { k.who = k.who.filter((x) => x !== n); if (k.payer === n) k.payer = ""; });
+  } else if (t.dataset.rm !== undefined) { S.w.weeks.splice(+t.dataset.rm, 1); prune(); }
+  else if (t.dataset.tog !== undefined) {
+    const k = S.w.weeks[+t.dataset.tog], n = t.dataset.name;
+    k.who = k.who.includes(n) ? k.who.filter((x) => x !== n) : [...k.who, n];
+    if (!k.who.includes(k.payer)) k.payer = "";
+  } else return;
+  renderWeekForm(); renderAll();
+});
+$("weeks").addEventListener("change", (e) => {
+  if (e.target.dataset.payer !== undefined) { S.w.weeks[+e.target.dataset.payer].payer = e.target.value; renderAll(); }
+});
+// Tuần mới giữ danh sách người của tuần trước vì nhóm thường đánh gần như cố định.
+$("addWeek").addEventListener("click", () => {
+  const last = S.w.weeks[S.w.weeks.length - 1];
+  S.w.weeks.push({ balls: 0, who: last ? [...last.who] : [], payer: "" });
+  renderWeekForm(); renderAll();
+});
+
+$("qrFile").addEventListener("change", (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { S.qr = r.result; syncInputs(); renderAll(); };
+  r.readAsDataURL(f);
+});
+
+document.querySelectorAll("[data-export]").forEach((b) => b.addEventListener("click", async () => {
+  const id = b.dataset.export, old = b.textContent;
+  b.textContent = "Đang tạo ảnh…";
+  try {
+    const canvas = await html2canvas($(id), { scale: 2, backgroundColor: "#ffffff", useCORS: true, onclone: (d) => { d.getElementById(id).style.flex = "none"; d.getElementById(id).style.height = "auto"; } });
+    const a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = id === "rM" ? `phieu-thang-${(S.m.label.trim() || "thang").toLowerCase().replace(/\s+/g, "-")}.png` : "phieu-tuan.png";
+    a.click();
+    b.textContent = "Đã tải ảnh";
+  } catch { b.textContent = "Không tạo được ảnh, thử lại"; }
+  setTimeout(() => (b.textContent = old), 2000);
+}));
+
+syncInputs(); renderWeekForm(); renderAll();
+</script>
 </body>
 </html>
