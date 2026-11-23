@@ -185,7 +185,7 @@ const money = (v) => parseInt(String(v).replace(/\D/g, ""), 10) || 0;
 const num = (v) => { const n = parseFloat(v); return n >= 0 ? n : 0; };
 
 const defaults = () => ({
-  court: 300000, drink: 30000, qr: "", qrName: "",
+  court: 300000, drink: 30000, qr: "qr.jpg", qrName: "DO MANH HUNG",
   m: { label: "Tháng 3", sessions: 4, balls: 2, ballFee: 325000, weight: 1.1, maleGuest: 75000, femaleGuest: 65000, male: "", female: "" },
   w: { box: 285000, rate: 150000, hours: 2, players: [], weeks: [{ balls: 0, who: [], payer: "" }] },
 });
@@ -216,6 +216,7 @@ function migrate(s) {
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch { /* bỏ qua */ }
 S = S ? { ...defaults(), ...S } : migrate(defaults());
+S.qr = S.qr || "qr.jpg"; S.qrName = S.qrName || "DO MANH HUNG"; // mặc định là QR cố định, chọn ảnh khác để thay
 S.w = { ...defaults().w, ...S.w }; // bản lưu cũ chưa có rate/hours
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* ảnh QR quá lớn thì bỏ qua lưu */ } };
 
@@ -302,9 +303,6 @@ function renderWeek() {
   $("rW").innerHTML = `
     <h3>Tiền cầu lông theo tuần</h3>
     <div class="meta" style="margin-top:6px">Mỗi buổi ${S.w.hours}h: sân ${vnd(S.w.rate)}/h + nước ${vnd(S.drink)} + cầu ${vnd(ballPrice())}/trái</div>
-    <h4>Chi phí từng tuần</h4>
-    <div class="scroll"><table><thead><tr><th></th><th>Số trái</th><th>Tổng</th><th>Người</th><th class="pay">Full / 1h</th></tr></thead><tbody>${
-      w.weeks.map((k, i) => `<tr><td>Tuần ${i + 1}</td><td>${k.balls}</td><td>${fmt(weekCost(k))}</td><td>${k.who.length}</td><td class="pay">${k.who.length ? fmt(weekFee(k, S.w.hours)) + " / " + fmt(weekFee(k, Math.min(1, S.w.hours))) : "–"}</td></tr>`).join("")}</tbody></table></div>
     <h4>Tổng kết</h4>
     <div class="scroll"><table><thead><tr><th>Người</th>${w.weeks.map((_, i) => `<th>Tuần ${i + 1}</th>`).join("")}<th>Tổng</th><th>Đã ứng</th><th class="pay">Phải trả</th></tr></thead><tbody>${
       rows.map((r) => `<tr class="${r.adv ? "adv" : ""}"><td>${esc(r.name)}</td>${r.per.map((v) => `<td class="${v === null ? "dim" : ""}">${v === null ? "–" : fmt(v)}</td>`).join("")}<td>${fmt(r.total)}</td><td class="${r.adv ? "" : "dim"}">${r.adv ? fmt(r.adv) + " (nước)" : "–"}</td><td class="pay">${fmt(r.total - r.adv)}</td></tr>`).join("")
