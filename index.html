@@ -71,6 +71,7 @@ textarea{resize:vertical;min-height:96px;line-height:1.5}
 .pill .del:hover{color:#B3261E}
 .pill.on{background:var(--green);border-color:var(--green)}
 .pill.on .chip,.pill.on .del{color:#fff}.pill.on .del{opacity:.7}.pill.on .del:hover{opacity:1;color:#fff}
+.pill .hb{border:0;background:var(--shuttle);color:var(--ink);cursor:pointer;font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;margin-right:6px}
 .week .add{grid-column:1/-1}.week .add input{flex:1;min-width:0}
 
 /* phiếu */
@@ -161,6 +162,8 @@ tbody tr:last-child td{border-bottom:0}
     <p>Mỗi tuần chọn ai đánh, chia đều tiền sân, nước và số cầu đã dùng.</p>
     <div class="pair"><div class="card">
       <div class="form" style="margin:0 0 14px">
+        <label>Tiền sân / giờ<input type="text" class="money" inputmode="numeric" data-k="w.rate"></label>
+        <label>Số giờ / buổi<input type="number" min="1" step="0.5" data-k="w.hours"></label>
         <label class="full">Giá 1 ống cầu (12 trái)<input type="text" class="money" inputmode="numeric" data-k="w.box"></label>
       </div>
       <div id="weeks"></div>
@@ -184,7 +187,7 @@ const num = (v) => { const n = parseFloat(v); return n >= 0 ? n : 0; };
 const defaults = () => ({
   court: 300000, drink: 30000, qr: "", qrName: "",
   m: { label: "Tháng 3", sessions: 4, balls: 2, ballFee: 325000, weight: 1.1, maleGuest: 75000, femaleGuest: 65000, male: "", female: "" },
-  w: { box: 285000, players: [], weeks: [{ balls: 0, who: [], payer: "" }] },
+  w: { box: 285000, rate: 150000, hours: 2, players: [], weeks: [{ balls: 0, who: [], payer: "" }] },
 });
 
 // Lấy lại dữ liệu của 2 bản cũ (tháng + tuần) nếu có, để không mất số liệu đã nhập.
@@ -213,6 +216,7 @@ function migrate(s) {
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch { /* bỏ qua */ }
 S = S ? { ...defaults(), ...S } : migrate(defaults());
+S.w = { ...defaults().w, ...S.w }; // bản lưu cũ chưa có rate/hours
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* ảnh QR quá lớn thì bỏ qua lưu */ } };
 
 const get = (p) => p.split(".").reduce((o, k) => o[k], S);
@@ -259,8 +263,14 @@ function renderMonth() {
 /* ---------- TUẦN ---------- */
 const BALLS_PER_TUBE = 12;
 const ballPrice = () => S.w.box / BALLS_PER_TUBE;
-const weekCost = (w) => S.court + S.drink + w.balls * ballPrice();
-const weekPer = (w) => (w.who.length ? Math.round(weekCost(w) / w.who.length) : 0);
+// Sân + cầu chia theo giờ chơi (đánh 1h = 1 phần, full = hours phần); nước chia đều đầu người.
+const wCourt = () => S.w.rate * S.w.hours;
+const weekCost = (w) => wCourt() + S.drink + w.balls * ballPrice();
+const hrs = (k, n) => (k.half || []).includes(n) ? Math.min(1, S.w.hours) : S.w.hours;
+const weekFee = (k, h) => {
+  const tot = k.who.reduce((a, p) => a + hrs(k, p), 0);
+  return k.who.length ? Math.round((wCourt() + k.balls * ballPrice()) * h / tot + S.drink / k.who.length) : 0;
+};
 
 // Danh sách tên gợi ý = mọi người đã xuất hiện ở bất kỳ tuần nào.
 const allNames = () => S.w.players;
@@ -276,14 +286,14 @@ function renderWeekForm() {
         <select data-payer="${i}"><option value="">Không ai</option>${k.who.map((p) => `<option ${p === k.payer ? "selected" : ""}>${esc(p)}</option>`).join("")}</select>
       </label>
       <form class="row add" data-add="${i}"><input type="text" placeholder="Thêm người, nhấn Enter" aria-label="Thêm người vào tuần ${i + 1}"><button class="btn ghost">Thêm</button></form>
-      <div class="chips">${allNames().map((p) => `<span class="pill ${k.who.includes(p) ? "on" : ""}"><button type="button" class="chip" data-tog="${i}" data-name="${esc(p)}">${esc(p)}</button><button type="button" class="del" data-del="${esc(p)}" title="Xóa ${esc(p)} khỏi mọi tuần" aria-label="Xóa ${esc(p)}">✕</button></span>`).join("")}</div>
+      <div class="chips">${allNames().map((p) => `<span class="pill ${k.who.includes(p) ? "on" : ""}"><button type="button" class="chip" data-tog="${i}" data-name="${esc(p)}">${esc(p)}</button>${k.who.includes(p) ? `<button type="button" class="hb" data-half="${i}" data-name="${esc(p)}" title="Đổi số giờ chơi">${(k.half || []).includes(p) ? "1h" : S.w.hours + "h"}</button>` : ""}<button type="button" class="del" data-del="${esc(p)}" title="Xóa ${esc(p)} khỏi mọi tuần" aria-label="Xóa ${esc(p)}">✕</button></span>`).join("")}</div>
     </div>`).join("");
 }
 
 function renderWeek() {
   const w = S.w;
   const rows = w.players.map((name) => {
-    const per = w.weeks.map((k) => (k.who.includes(name) ? weekPer(k) : null));
+    const per = w.weeks.map((k) => (k.who.includes(name) ? weekFee(k, hrs(k, name)) : null));
     const total = per.reduce((a, v) => a + (v || 0), 0);
     const adv = w.weeks.reduce((a, k) => a + (k.payer === name ? S.drink : 0), 0);
     return { name, per, total, adv, n: per.filter((v) => v !== null).length };
@@ -291,10 +301,10 @@ function renderWeek() {
 
   $("rW").innerHTML = `
     <h3>Tiền cầu lông theo tuần</h3>
-    <div class="meta" style="margin-top:6px">Mỗi buổi: sân ${vnd(S.court)} + nước ${vnd(S.drink)} + cầu ${vnd(ballPrice())}/trái</div>
+    <div class="meta" style="margin-top:6px">Mỗi buổi ${S.w.hours}h: sân ${vnd(S.w.rate)}/h + nước ${vnd(S.drink)} + cầu ${vnd(ballPrice())}/trái</div>
     <h4>Chi phí từng tuần</h4>
-    <div class="scroll"><table><thead><tr><th></th><th>Số trái</th><th>Tổng</th><th>Người</th><th class="pay">Mỗi người</th></tr></thead><tbody>${
-      w.weeks.map((k, i) => `<tr><td>Tuần ${i + 1}</td><td>${k.balls}</td><td>${fmt(weekCost(k))}</td><td>${k.who.length}</td><td class="pay">${k.who.length ? fmt(weekPer(k)) : "–"}</td></tr>`).join("")}</tbody></table></div>
+    <div class="scroll"><table><thead><tr><th></th><th>Số trái</th><th>Tổng</th><th>Người</th><th class="pay">Full / 1h</th></tr></thead><tbody>${
+      w.weeks.map((k, i) => `<tr><td>Tuần ${i + 1}</td><td>${k.balls}</td><td>${fmt(weekCost(k))}</td><td>${k.who.length}</td><td class="pay">${k.who.length ? fmt(weekFee(k, S.w.hours)) + " / " + fmt(weekFee(k, Math.min(1, S.w.hours))) : "–"}</td></tr>`).join("")}</tbody></table></div>
     <h4>Tổng kết</h4>
     <div class="scroll"><table><thead><tr><th>Người</th>${w.weeks.map((_, i) => `<th>Tuần ${i + 1}</th>`).join("")}<th>Tổng</th><th>Đã ứng</th><th class="pay">Phải trả</th></tr></thead><tbody>${
       rows.map((r) => `<tr class="${r.adv ? "adv" : ""}"><td>${esc(r.name)}</td>${r.per.map((v) => `<td class="${v === null ? "dim" : ""}">${v === null ? "–" : fmt(v)}</td>`).join("")}<td>${fmt(r.total)}</td><td class="${r.adv ? "" : "dim"}">${r.adv ? fmt(r.adv) + " (nước)" : "–"}</td><td class="pay">${fmt(r.total - r.adv)}</td></tr>`).join("")
@@ -342,11 +352,15 @@ $("weeks").addEventListener("click", (e) => {
     const n = t.dataset.del;
     S.w.players = S.w.players.filter((x) => x !== n);
     S.w.weeks.forEach((k) => { k.who = k.who.filter((x) => x !== n); if (k.payer === n) k.payer = ""; });
+  } else if (t.dataset.half !== undefined) {
+    const k = S.w.weeks[+t.dataset.half], n = t.dataset.name, h = k.half || (k.half = []);
+    k.half = h.includes(n) ? h.filter((x) => x !== n) : [...h, n];
   } else if (t.dataset.rm !== undefined) { S.w.weeks.splice(+t.dataset.rm, 1); prune(); }
   else if (t.dataset.tog !== undefined) {
     const k = S.w.weeks[+t.dataset.tog], n = t.dataset.name;
     k.who = k.who.includes(n) ? k.who.filter((x) => x !== n) : [...k.who, n];
     if (!k.who.includes(k.payer)) k.payer = "";
+    if (k.half) k.half = k.half.filter((x) => k.who.includes(x));
   } else return;
   renderWeekForm(); renderAll();
 });
