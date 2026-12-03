@@ -63,10 +63,10 @@ textarea{resize:vertical;min-height:96px;line-height:1.5}
 .row{display:flex;gap:8px}
 .week{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#FBFCF9}
 .week header{grid-column:1/-1;display:flex;justify-content:space-between;font-weight:700}
-.week header button{border:0;background:none;color:var(--muted);cursor:pointer}
+.week header button{margin-left:12px;border:0;background:none;color:var(--muted);cursor:pointer}
 .week .chips{grid-column:1/-1}
 .pill{display:inline-flex;align-items:center;border:1px solid var(--line);background:#fff;border-radius:99px}
-.pill .chip{border:0;background:none;padding:5px 4px 5px 12px;border-radius:99px 0 0 99px}
+.pill .chip{cursor:default;border:0;background:none;padding:5px 4px 5px 12px;border-radius:99px 0 0 99px}
 .pill .del{border:0;background:none;cursor:pointer;color:var(--muted);padding:5px 10px 5px 4px;border-radius:0 99px 99px 0;font-size:12px}
 .pill .del:hover{color:#B3261E}
 .pill.on{background:var(--green);border-color:var(--green)}
@@ -158,19 +158,17 @@ tbody tr:last-child td{border-bottom:0}
 
   <!-- ===== THU THEO TUẦN ===== -->
   <section class="col">
-    <h2>Thu theo tuần</h2>
-    <p>Mỗi tuần chọn ai đánh, chia đều tiền sân, nước và số cầu đã dùng.</p>
+    <h2>Thu theo ca</h2>
+    <p>Mỗi ca có tiền sân, số giờ, số cầu và người đánh riêng (vd ca 18–20h, ca 20–21h).</p>
     <div class="pair"><div class="card">
       <div class="form" style="margin:0 0 14px">
-        <label>Tiền sân / giờ<input type="text" class="money" inputmode="numeric" data-k="w.rate"></label>
-        <label>Số giờ / buổi<input type="number" min="1" step="0.5" data-k="w.hours"></label>
         <label class="full">Giá 1 ống cầu (12 trái)<input type="text" class="money" inputmode="numeric" data-k="w.box"></label>
       </div>
       <div id="weeks"></div>
-      <button class="btn ghost" id="addWeek" type="button" style="margin-top:12px">Thêm tuần</button>
+      <div class="row" style="margin-top:12px"><button class="btn ghost" id="addWeek" type="button">Thêm ca</button><button class="btn ghost" id="clearAll" type="button">Xóa hết người</button></div>
     </div>
     <div class="out"><article class="receipt" id="rW"></article>
-    <button class="btn save" data-export="rW" type="button">Tải ảnh phiếu tuần</button></div></div>
+    <button class="btn save" data-export="rW" type="button">Tải ảnh phiếu ca</button></div></div>
   </section>
 </main>
 
@@ -187,7 +185,7 @@ const num = (v) => { const n = parseFloat(v); return n >= 0 ? n : 0; };
 const defaults = () => ({
   court: 300000, drink: 30000, qr: "qr.png", qrName: "DO MANH HUNG",
   m: { label: "Tháng 3", sessions: 4, balls: 2, ballFee: 325000, weight: 1.1, maleGuest: 75000, femaleGuest: 65000, male: "", female: "" },
-  w: { box: 285000, rate: 150000, hours: 2, players: [], weeks: [{ balls: 0, who: [], payer: "" }] },
+  w: { box: 285000, rate: 150000, hours: 2, players: [], weeks: [{ balls: 0, who: [], payer: "", rate: 150000, hours: 2 }] },
 });
 
 // Lấy lại dữ liệu của 2 bản cũ (tháng + tuần) nếu có, để không mất số liệu đã nhập.
@@ -218,6 +216,7 @@ try { S = JSON.parse(localStorage.getItem(KEY)); } catch { /* bỏ qua */ }
 S = S ? { ...defaults(), ...S } : migrate(defaults());
 S.qr = !S.qr || S.qr === "qr.jpg" ? "qr.png" : S.qr; S.qrName = S.qrName || "DO MANH HUNG"; // mặc định là QR cố định, chọn ảnh khác để thay
 S.w = { ...defaults().w, ...S.w }; // bản lưu cũ chưa có rate/hours
+S.w.weeks.forEach((k) => { k.rate ??= S.w.rate; k.hours ??= S.w.hours; }); // rate/hours giờ nằm riêng từng buổi
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* ảnh QR quá lớn thì bỏ qua lưu */ } };
 
 const get = (p) => p.split(".").reduce((o, k) => o[k], S);
@@ -265,35 +264,34 @@ function renderMonth() {
 const BALLS_PER_TUBE = 12;
 const ballPrice = () => S.w.box / BALLS_PER_TUBE;
 // Sân + cầu chia theo giờ chơi (đánh 1h = 1 phần, full = hours phần); nước chia đều đầu người.
-const wCourt = () => S.w.rate * S.w.hours;
-const weekCost = (w) => wCourt() + S.drink + w.balls * ballPrice();
-const hrs = (k, n) => (k.half || []).includes(n) ? Math.min(1, S.w.hours) : S.w.hours;
+const wCourt = (k) => k.rate * k.hours;
+const hrs = (k, n) => (k.half || []).includes(n) ? Math.min(1, k.hours) : k.hours;
 const weekFee = (k, h) => {
   const tot = k.who.reduce((a, p) => a + hrs(k, p), 0);
-  return k.who.length ? Math.round((wCourt() + k.balls * ballPrice()) * h / tot + S.drink / k.who.length) : 0;
+  return k.who.length ? Math.round((wCourt(k) + k.balls * ballPrice()) * h / tot + S.drink / k.who.length) : 0;
 };
 
 // Danh sách tên gợi ý = mọi người đã xuất hiện ở bất kỳ tuần nào.
-const allNames = () => S.w.players;
-const prune = () => { S.w.players = S.w.players.filter((n) => S.w.weeks.some((k) => k.who.includes(n))); };
 
 function renderWeekForm() {
   const w = S.w;
   $("weeks").innerHTML = w.weeks.map((k, i) => `
     <div class="week">
-      <header>Tuần ${i + 1}<button type="button" data-rm="${i}">Xóa tuần</button></header>
+      <header>Ca ${i + 1}<span><button type="button" data-clr="${i}">Xóa hết</button><button type="button" data-rm="${i}">Xóa ca</button></span></header>
+      <label>Tiền sân / giờ<input type="text" class="money" inputmode="numeric" data-rate="${i}" value="${fmt(k.rate)}"></label>
+      <label>Số giờ<input type="number" min="1" step="0.5" data-hours="${i}" value="${k.hours}"></label>
       <label>Số trái cầu đã dùng<input type="number" min="0" data-balls="${i}" value="${k.balls}"></label>
       <label>Ai ứng tiền nước
         <select data-payer="${i}"><option value="">Không ai</option>${k.who.map((p) => `<option ${p === k.payer ? "selected" : ""}>${esc(p)}</option>`).join("")}</select>
       </label>
-      <form class="row add" data-add="${i}"><input type="text" placeholder="Thêm người, nhấn Enter" aria-label="Thêm người vào tuần ${i + 1}"><button class="btn ghost">Thêm</button></form>
-      <div class="chips">${allNames().map((p) => `<span class="pill ${k.who.includes(p) ? "on" : ""}"><button type="button" class="chip" data-tog="${i}" data-name="${esc(p)}">${esc(p)}</button>${k.who.includes(p) ? `<button type="button" class="hb" data-half="${i}" data-name="${esc(p)}" title="Đổi số giờ chơi">${(k.half || []).includes(p) ? "1h" : S.w.hours + "h"}</button>` : ""}<button type="button" class="del" data-del="${esc(p)}" title="Xóa ${esc(p)} khỏi mọi tuần" aria-label="Xóa ${esc(p)}">✕</button></span>`).join("")}</div>
+      <form class="row add" data-add="${i}"><input type="text" placeholder="Thêm người, nhấn Enter" aria-label="Thêm người vào ca ${i + 1}"><button class="btn ghost">Thêm</button></form>
+      <div class="chips">${k.who.map((p) => `<span class="pill on"><span class="chip">${esc(p)}</span>${true ? `<button type="button" class="hb" data-half="${i}" data-name="${esc(p)}" title="Đổi số giờ chơi">${(k.half || []).includes(p) ? "1h" : k.hours + "h"}</button>` : ""}<button type="button" class="del" data-del="${esc(p)}" data-wk="${i}" title="Xóa ${esc(p)} khỏi ca này" aria-label="Xóa ${esc(p)}">✕</button></span>`).join("")}</div>
     </div>`).join("");
 }
 
 function renderWeek() {
   const w = S.w;
-  const rows = w.players.map((name) => {
+  const rows = [...new Set(w.weeks.flatMap((k) => k.who))].map((name) => {
     const per = w.weeks.map((k) => (k.who.includes(name) ? weekFee(k, hrs(k, name)) : null));
     const total = per.reduce((a, v) => a + (v || 0), 0);
     const adv = w.weeks.reduce((a, k) => a + (k.payer === name ? S.drink : 0), 0);
@@ -301,12 +299,12 @@ function renderWeek() {
   }).filter((r) => r.n).sort((a, b) => b.n - a.n);
 
   $("rW").innerHTML = `
-    <h3>Tiền cầu lông theo tuần</h3>
-    <div class="meta" style="margin-top:6px">Mỗi buổi ${S.w.hours}h: sân ${vnd(S.w.rate)}/h + nước ${vnd(S.drink)} + cầu ${vnd(ballPrice())}/trái</div>
+    <h3>Tiền cầu lông theo ca</h3>
+    <div class="meta" style="margin-top:6px">${w.weeks.map((k, i) => `Ca ${i + 1}: ${k.hours}h × ${vnd(k.rate)}/h`).join(" · ")} · nước ${vnd(S.drink)}/ca · cầu ${vnd(ballPrice())}/trái</div>
     <h4>Tổng kết</h4>
-    <div class="scroll"><table><thead><tr><th>Người</th>${w.weeks.map((_, i) => `<th>Tuần ${i + 1}</th>`).join("")}<th>Tổng</th><th>Đã ứng</th><th class="pay">Phải trả</th></tr></thead><tbody>${
+    <div class="scroll"><table><thead><tr><th>Người</th>${w.weeks.map((_, i) => `<th>Ca ${i + 1}</th>`).join("")}<th>Tổng</th><th>Đã ứng</th><th class="pay">Phải trả</th></tr></thead><tbody>${
       rows.map((r) => `<tr class="${r.adv ? "adv" : ""}"><td>${esc(r.name)}</td>${r.per.map((v) => `<td class="${v === null ? "dim" : ""}">${v === null ? "–" : fmt(v)}</td>`).join("")}<td>${fmt(r.total)}</td><td class="${r.adv ? "" : "dim"}">${r.adv ? fmt(r.adv) + " (nước)" : "–"}</td><td class="pay">${fmt(r.total - r.adv)}</td></tr>`).join("")
-      || `<tr><td colspan="${w.weeks.length + 4}" class="empty">Chọn người chơi cho từng tuần để xem số tiền.</td></tr>`}</tbody></table></div>
+      || `<tr><td colspan="${w.weeks.length + 4}" class="empty">Thêm người chơi cho từng ca để xem số tiền.</td></tr>`}</tbody></table></div>
     ${qrFoot()}`;
 }
 
@@ -329,8 +327,11 @@ document.addEventListener("input", (e) => {
     set(k, el.classList.contains("money") ? money(el.value) : el.type === "number" ? num(el.value) : el.value);
     renderAll();
   } else if (el.dataset.balls !== undefined) { S.w.weeks[+el.dataset.balls].balls = num(el.value); renderAll(); }
+  else if (el.dataset.rate !== undefined) { S.w.weeks[+el.dataset.rate].rate = money(el.value); renderAll(); }
+  else if (el.dataset.hours !== undefined) { S.w.weeks[+el.dataset.hours].hours = num(el.value) || 1; renderWeekForm(); renderAll(); }
 });
 document.addEventListener("focusout", (e) => { // định dạng 300.000 khi rời ô tiền
+  if (e.target.dataset.rate !== undefined) e.target.value = fmt(S.w.weeks[+e.target.dataset.rate].rate);
   if (e.target.classList?.contains("money")) { const v = money(e.target.value); e.target.value = v ? fmt(v) : ""; }
 });
 
@@ -338,7 +339,6 @@ $("weeks").addEventListener("submit", (e) => {
   e.preventDefault();
   const i = +e.target.dataset.add, k = S.w.weeks[i], n = cap(e.target.querySelector("input").value);
   if (n) {
-    if (!S.w.players.includes(n)) S.w.players.push(n);
     if (!k.who.includes(n)) k.who.push(n);
   }
   renderWeekForm(); renderAll();
@@ -346,14 +346,15 @@ $("weeks").addEventListener("submit", (e) => {
 });
 $("weeks").addEventListener("click", (e) => {
   const t = e.target;
-  if (t.dataset.del !== undefined) {
-    const n = t.dataset.del;
-    S.w.players = S.w.players.filter((x) => x !== n);
-    S.w.weeks.forEach((k) => { k.who = k.who.filter((x) => x !== n); if (k.payer === n) k.payer = ""; });
+  if (t.dataset.clr !== undefined) { const k = S.w.weeks[+t.dataset.clr]; k.who = []; k.half = []; k.payer = ""; }
+  else if (t.dataset.del !== undefined) {
+    const n = t.dataset.del, k = S.w.weeks[+t.dataset.wk];
+    k.who = k.who.filter((x) => x !== n);
+    k.half = (k.half || []).filter((x) => x !== n); if (k.payer === n) k.payer = "";
   } else if (t.dataset.half !== undefined) {
     const k = S.w.weeks[+t.dataset.half], n = t.dataset.name, h = k.half || (k.half = []);
     k.half = h.includes(n) ? h.filter((x) => x !== n) : [...h, n];
-  } else if (t.dataset.rm !== undefined) { S.w.weeks.splice(+t.dataset.rm, 1); prune(); }
+  } else if (t.dataset.rm !== undefined) { S.w.weeks.splice(+t.dataset.rm, 1); }
   else if (t.dataset.tog !== undefined) {
     const k = S.w.weeks[+t.dataset.tog], n = t.dataset.name;
     k.who = k.who.includes(n) ? k.who.filter((x) => x !== n) : [...k.who, n];
@@ -365,10 +366,15 @@ $("weeks").addEventListener("click", (e) => {
 $("weeks").addEventListener("change", (e) => {
   if (e.target.dataset.payer !== undefined) { S.w.weeks[+e.target.dataset.payer].payer = e.target.value; renderAll(); }
 });
-// Tuần mới giữ danh sách người của tuần trước vì nhóm thường đánh gần như cố định.
+// Ca mới: danh sách người trống, sân/giờ lấy theo buổi trước để sửa riêng.
 $("addWeek").addEventListener("click", () => {
-  const last = S.w.weeks[S.w.weeks.length - 1];
-  S.w.weeks.push({ balls: 0, who: last ? [...last.who] : [], payer: "" });
+  const last = S.w.weeks[S.w.weeks.length - 1] || S.w;
+  S.w.weeks.push({ balls: 0, who: [], payer: "", rate: last.rate, hours: last.hours });
+  renderWeekForm(); renderAll();
+});
+$("clearAll").addEventListener("click", () => {
+  if (!confirm("Xóa toàn bộ danh sách người ở mọi buổi?")) return;
+  S.w.weeks.forEach((k) => { k.who = []; k.half = []; k.payer = ""; });
   renderWeekForm(); renderAll();
 });
 
@@ -387,7 +393,8 @@ document.querySelectorAll("[data-export]").forEach((b) => b.addEventListener("cl
     const canvas = await html2canvas($(id), { scale: 2, backgroundColor: "#ffffff", useCORS: true, onclone: (d) => { d.getElementById(id).style.flex = "none"; d.getElementById(id).style.height = "auto"; } });
     const a = document.createElement("a");
     a.href = canvas.toDataURL("image/png");
-    a.download = id === "rM" ? `phieu-thang-${(S.m.label.trim() || "thang").toLowerCase().replace(/\s+/g, "-")}.png` : "phieu-tuan.png";
+    const ts = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-"); // giờ máy: 20261203-141530
+    a.download = (id === "rM" ? `phieu-thang-${(S.m.label.trim() || "thang").toLowerCase().replace(/\s+/g, "-")}` : "phieu-ca") + `-${ts}.png`;
     a.click();
     b.textContent = "Đã tải ảnh";
   } catch { b.textContent = "Không tạo được ảnh, thử lại"; }
