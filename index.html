@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
 <title>Tiền cầu lông</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -110,6 +110,23 @@ tbody tr:last-child td{border-bottom:0}
 
 @media(max-width:1020px){.cols{grid-template-columns:minmax(0,1fr)}.band .in{grid-template-columns:1fr}}
 @media(max-width:560px){.shared,.form,.fees,.names{grid-template-columns:1fr}.cols{padding:16px 14px 40px}.band{padding:22px 14px 24px}}
+.tabs{display:none}
+/* điện thoại: 1 phần mỗi lần (mặc định theo sân), bỏ ô chỉ dùng cho tháng */
+@media(max-width:720px){
+  .tabs{display:flex;position:sticky;top:0;z-index:5;gap:6px;padding:8px 14px;background:var(--paper);border-bottom:1px solid var(--line)}
+  .tabs button{flex:1;border:0;border-radius:10px;padding:10px;font-weight:700;background:var(--soft);cursor:pointer}
+  .tabs button[aria-pressed=true]{background:var(--green);color:#fff}
+  body:not(.tab-m) #colM,body.tab-m #colW{display:none}
+  body:not(.tab-m) .shared label:has([data-k=court]),body:not(.tab-m) .shared label:has([data-k=drink]){display:none}
+  .shared{grid-template-columns:1fr}
+  .band{padding:14px 14px 16px}.band h1{font-size:1.75rem}
+  .cols{padding:12px 12px 32px}.card{padding:12px}.week{padding:10px}
+  input[type=text],input[type=number],select,textarea{font-size:16px} /* iOS không tự zoom khi chạm ô */
+  .receipt{padding:14px 12px}
+  th,td{padding:7px 4px;font-size:13px}th{font-size:11px}
+  .pill .del{padding:8px 12px 8px 6px}.pill .hb{padding:5px 9px}
+  .week header button{padding:6px 0}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -135,9 +152,11 @@ tbody tr:last-child td{border-bottom:0}
   </div>
 </header>
 
+<nav class="tabs"><button type="button" data-tab="w" aria-pressed="true">Theo sân</button><button type="button" data-tab="m" aria-pressed="false">Theo tháng</button></nav>
+
 <main class="cols">
   <!-- ===== THU THEO THÁNG ===== -->
-  <section class="col">
+  <section class="col" id="colM">
     <h2>Thu theo tháng</h2>
     <p>Thành viên cố định chia đều cả tháng, khách vãng lai trả theo buổi.</p>
     <div class="pair"><div class="card form">
@@ -157,7 +176,7 @@ tbody tr:last-child td{border-bottom:0}
   </section>
 
   <!-- ===== THU THEO TUẦN ===== -->
-  <section class="col">
+  <section class="col" id="colW">
     <h2>Thu theo sân</h2>
     <p>Mỗi sân có tiền sân, số giờ, tiền cầu, tiền nước và người đánh riêng (2 tuần, 2 ca hay 1 buổi 2 sân đều là 2 sân).</p>
     <div class="pair"><div class="card">
@@ -298,14 +317,15 @@ function renderWeek() {
     const adv = w.weeks.reduce((a, k) => a + (k.payer === name ? k.drink : 0), 0);
     return { name, per, total, adv, n: per.filter((v) => v !== null).length };
   }).filter((r) => r.n).sort((a, b) => b.n - a.n);
+  const adv = rows.some((r) => r.adv) ? 1 : 0; // không ai ứng nước thì bỏ cột "Đã ứng"
 
   $("rW").innerHTML = `
     <h3>Tiền cầu lông theo sân</h3>
     <div class="meta" style="margin-top:6px">${w.weeks.map((k, i) => `Sân ${i + 1}: ${k.hours}h × ${vnd(k.rate)}/h${k.drink ? ` + nước ${vnd(k.drink)}` : ""}`).join(" · ")} · cầu ${vnd(ballPrice())}/trái</div>
     <h4>Tổng kết</h4>
-    <div class="scroll"><table><thead><tr><th>Người</th>${w.weeks.map((_, i) => `<th>Sân ${i + 1}</th>`).join("")}<th>Tổng</th><th>Đã ứng</th><th class="pay">Phải trả</th></tr></thead><tbody>${
-      rows.map((r) => `<tr class="${r.adv ? "adv" : ""}"><td>${esc(r.name)}</td>${r.per.map((v) => `<td class="${v === null ? "dim" : ""}">${v === null ? "–" : fmt(v)}</td>`).join("")}<td>${fmt(r.total)}</td><td class="${r.adv ? "" : "dim"}">${r.adv ? fmt(r.adv) + " (nước)" : "–"}</td><td class="pay">${fmt(r.total - r.adv)}</td></tr>`).join("")
-      || `<tr><td colspan="${w.weeks.length + 4}" class="empty">Thêm người chơi cho từng sân để xem số tiền.</td></tr>`}</tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>Người</th>${w.weeks.map((_, i) => `<th>Sân ${i + 1}</th>`).join("")}<th>Tổng</th>${adv ? "<th>Đã ứng</th>" : ""}<th class="pay">Phải trả</th></tr></thead><tbody>${
+      rows.map((r) => `<tr class="${r.adv ? "adv" : ""}"><td>${esc(r.name)}</td>${r.per.map((v) => `<td class="${v === null ? "dim" : ""}">${v === null ? "–" : fmt(v)}</td>`).join("")}<td>${fmt(r.total)}</td>${adv ? `<td class="${r.adv ? "" : "dim"}">${r.adv ? fmt(r.adv) + " (nước)" : "–"}</td>` : ""}<td class="pay">${fmt(r.total - r.adv)}</td></tr>`).join("")
+      || `<tr><td colspan="${w.weeks.length + 3 + adv}" class="empty">Thêm người chơi cho từng sân để xem số tiền.</td></tr>`}</tbody></table></div>
     ${qrFoot()}`;
 }
 
@@ -401,6 +421,11 @@ document.querySelectorAll("[data-export]").forEach((b) => b.addEventListener("cl
     b.textContent = "Đã tải ảnh";
   } catch { b.textContent = "Không tạo được ảnh, thử lại"; }
   setTimeout(() => (b.textContent = old), 2000);
+}));
+
+document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => {
+  document.body.classList.toggle("tab-m", b.dataset.tab === "m");
+  document.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-pressed", x === b));
 }));
 
 syncInputs(); renderWeekForm(); renderAll();
