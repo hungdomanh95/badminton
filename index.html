@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Tiền cầu lông</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -114,19 +114,32 @@ tbody tr:last-child td{border-bottom:0}
 .tabs{display:none}
 /* điện thoại: 1 phần mỗi lần (mặc định theo sân), bỏ ô chỉ dùng cho tháng */
 @media(max-width:720px){
-  .tabs{display:flex;position:sticky;top:0;z-index:5;gap:6px;padding:8px 14px;background:var(--paper);border-bottom:1px solid var(--line)}
-  .tabs button{flex:1;border:0;border-radius:10px;padding:10px;font-weight:700;background:var(--soft);cursor:pointer}
+  .tabs{display:flex;position:sticky;top:0;z-index:5;gap:6px;padding:6px 10px;background:var(--paper);border-bottom:1px solid var(--line)}
+  .tabs button{flex:1;border:0;border-radius:8px;padding:10px;font-size:14px;font-weight:700;background:var(--soft);cursor:pointer}
   .tabs button[aria-pressed=true]{background:var(--green);color:#fff}
   body:not(.tab-m) #colM,body.tab-m #colW{display:none}
   body:not(.tab-m) .shared label:has([data-k=court]),body:not(.tab-m) .shared label:has([data-k=drink]){display:none}
-  .shared{grid-template-columns:1fr}
-  .band{padding:14px 14px 16px}.band h1{font-size:1.75rem}
-  .cols{padding:12px 12px 32px}.card{padding:12px}.week{padding:10px}
-  input[type=text],input[type=number],select,textarea{font-size:16px} /* iOS không tự zoom khi chạm ô */
-  .receipt{padding:14px 12px}
-  th,td{padding:7px 4px;font-size:13px}th{font-size:11px}
-  .pill .del{padding:8px 12px 8px 6px}.pill .hb{padding:5px 9px}
-  .week header button{padding:6px 0}
+  /* đầu trang 1 dòng: tên + QR (tab sân) */
+  .band{padding:10px}.band h1{font-size:1.3rem}.shared,.form{grid-template-columns:1fr 1fr;gap:8px}.shared .lab{grid-column:1/-1}
+  body:not(.tab-m) .band .in{grid-template-columns:auto 1fr;align-items:center;gap:10px}
+  .band .lab>span{display:none}#qrLbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap} /* ẩn mắt, trình đọc màn hình vẫn đọc */.qrbox label.pick{padding:0 8px;min-width:44px;justify-content:center}.qrbox .pick img{width:28px;height:28px}
+  .col>h2,.col>p{display:none}
+  .cols{padding:8px 8px 24px}
+  #colW .card{padding:0;border:0;background:none}
+  .card{padding:10px}.pair{gap:10px}
+  label,.lab{font-size:12px;gap:2px}
+  input[type=text],input[type=number],select,textarea{font-size:16px;padding:8px;min-height:40px;border-radius:8px} /* 16px: iOS không tự zoom khi chạm ô */
+  .week{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;padding:8px;margin-top:8px;border-radius:10px}
+  .week header{font-size:14px;align-items:center}.week header button{padding:10px 4px;margin-left:16px;font-size:13px}
+  .week header button[data-rm]{color:#B3261E}
+  .week .add .btn{padding:8px 14px}
+  .chips{gap:8px 6px}.pill{font-size:14px}.pill .chip{padding:3px 2px 3px 10px}
+  .pill .del{padding:9px 12px 9px 8px}.pill .hb{padding:4px 8px;font-size:12px;margin-right:0}
+  .row .btn,.btn.ghost{padding:10px 14px;font-size:14px}
+  .receipt{padding:10px;border-top-width:4px}.receipt h3{font-size:1rem}.receipt h4{margin:8px 0 4px}.receipt .meta{font-size:12px}
+  th,td{padding:5px 3px;font-size:13px}th{font-size:12px}
+  .foot{margin-top:10px;padding-top:10px}.foot img{width:76px}
+  .btn.save{margin-top:8px;padding:10px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -142,7 +155,7 @@ tbody tr:last-child td{border-bottom:0}
     <div class="shared">
       <label>Tiền sân / buổi<input type="text" class="money" inputmode="numeric" data-k="court"></label>
       <label>Tiền nước / buổi<input type="text" class="money" inputmode="numeric" data-k="drink"></label>
-      <div class="lab">Mã QR chuyển khoản
+      <div class="lab"><span>Mã QR chuyển khoản</span>
         <div class="qrbox">
           <label class="pick" for="qrFile"><img id="qrThumb" alt="" hidden><span id="qrLbl">Chọn ảnh QR</span></label>
           <input type="file" id="qrFile" accept="image/*" hidden>
@@ -297,10 +310,10 @@ function renderWeekForm() {
       <header>Sân ${i + 1}<span><button type="button" data-clr="${i}">Xóa hết</button><button type="button" data-rm="${i}">Xóa sân</button></span></header>
       <label>Tiền sân / giờ<input type="text" class="money" inputmode="numeric" data-rate="${i}" value="${fmt(k.rate)}"></label>
       <label>Số giờ<input type="number" min="1" step="0.5" data-hours="${i}" value="${k.hours}"></label>
-      <label>Giá 1 ống cầu (12 trái)<input type="text" class="money" inputmode="numeric" data-box="${i}" value="${fmt(k.box)}"></label>
-      <label>Số trái cầu đã dùng<input type="number" min="0" data-balls="${i}" value="${k.balls}"></label>
+      <label title="Giá 1 ống 12 trái">Giá 1 ống cầu<input type="text" class="money" inputmode="numeric" data-box="${i}" value="${fmt(k.box)}"></label>
+      <label>Số trái cầu<input type="number" min="0" data-balls="${i}" value="${k.balls}"></label>
       <label>Tiền nước<input type="text" class="money" inputmode="numeric" data-drink="${i}" value="${fmt(k.drink)}"></label>
-      <label>Ai ứng tiền nước
+      <label>Ai ứng nước
         <select data-payer="${i}"><option value="">Không ai</option>${k.who.map((p) => `<option ${p === k.payer ? "selected" : ""}>${esc(p)}</option>`).join("")}</select>
       </label>
       <form class="row add" data-add="${i}"><input type="text" placeholder="Thêm người, nhấn Enter" aria-label="Thêm người vào sân ${i + 1}"><button class="btn ghost">Thêm</button></form>
@@ -368,7 +381,7 @@ $("weeks").addEventListener("submit", (e) => {
 });
 $("weeks").addEventListener("click", (e) => {
   const t = e.target;
-  if (t.dataset.clr !== undefined) { const k = S.w.weeks[+t.dataset.clr]; k.who = []; k.half = []; k.payer = ""; }
+  if (t.dataset.clr !== undefined) { if (!confirm(`Xóa hết người ở Sân ${+t.dataset.clr + 1}?`)) return; const k = S.w.weeks[+t.dataset.clr]; k.who = []; k.half = []; k.payer = ""; }
   else if (t.dataset.del !== undefined) {
     const n = t.dataset.del, k = S.w.weeks[+t.dataset.wk];
     k.who = k.who.filter((x) => x !== n);
@@ -376,7 +389,7 @@ $("weeks").addEventListener("click", (e) => {
   } else if (t.dataset.half !== undefined) {
     const k = S.w.weeks[+t.dataset.half], n = t.dataset.name, h = k.half || (k.half = []);
     k.half = h.includes(n) ? h.filter((x) => x !== n) : [...h, n];
-  } else if (t.dataset.rm !== undefined) { S.w.weeks.splice(+t.dataset.rm, 1); }
+  } else if (t.dataset.rm !== undefined) { if (!confirm(`Xóa Sân ${+t.dataset.rm + 1}?`)) return; S.w.weeks.splice(+t.dataset.rm, 1); }
   else if (t.dataset.tog !== undefined) {
     const k = S.w.weeks[+t.dataset.tog], n = t.dataset.name;
     k.who = k.who.includes(n) ? k.who.filter((x) => x !== n) : [...k.who, n];
